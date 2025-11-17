@@ -29,10 +29,11 @@ const App = () => {
   const [progressBars, setProgressBars] = useState({});
   const [status, setStatus] = useState('Connecting to server...');
 
-  // Pages and UI state
-  const [currentPageIndex, setCurrentPageIndex] = useState(0);
-  const [scrollOffset, setScrollOffset] = useState(0);
-  const PAGE_SIZE = 8; // how many bars to show at once
+  // Pages and UI state - show 3 pages at once
+  const [startPageIndex, setStartPageIndex] = useState(0);
+  const PAGES_PER_VIEW = 3; // show 3 pages side-by-side
+  const PAGE_SIZE = 8; // how many bars to show per page
+  const DEBUG = process.env.PROG_DEBUG === '1';
 
   useEffect(() => {
     // This effect runs once on mount
@@ -50,8 +51,7 @@ const App = () => {
         if (payload.type === 'init' && payload.allBars) {
           // payload.allBars should be { [page]: { [name]: prog } }
           setProgressBars(payload.allBars || {});
-          setCurrentPageIndex(0);
-          setScrollOffset(0);
+          setStartPageIndex(0);
           return;
         }
 
@@ -95,39 +95,29 @@ const App = () => {
   }, []); // The empty array [] means this effect runs only once
 
   const pages = Object.keys(progressBars);
-  const currentPageName = pages.length > 0 ? pages[currentPageIndex] : null;
-  const currentPageBars = currentPageName ? progressBars[currentPageName] || {} : {};
-  const barEntries = Object.entries(currentPageBars);
+  
+  // Calculate which pages to show
+  const visiblePages = pages.slice(startPageIndex, startPageIndex + PAGES_PER_VIEW);
+  const hasMorePages = pages.length > PAGES_PER_VIEW;
 
-  // Ensure scroll offset is within bounds
-  const maxScroll = Math.max(0, barEntries.length - PAGE_SIZE);
-  const clampedScroll = Math.max(0, Math.min(scrollOffset, maxScroll));
-
-  // Visible subset
-  const visibleBars = barEntries.slice(clampedScroll, clampedScroll + PAGE_SIZE);
-
-  // Input handling for page navigation and scrolling
+  // Input handling for page navigation
   useInput((input, key) => {
-    if (key.left) {
-      // previous page
-      setCurrentPageIndex(idx => {
-        const pagesCount = pages.length || 1;
-        const next = (idx - 1 + pagesCount) % pagesCount;
-        setScrollOffset(0);
-        return next;
+
+    // Support both variants: key.left/key.right and key.leftArrow/key.rightArrow
+    const left = key.left || key.leftArrow;
+    const right = key.right || key.rightArrow;
+    const pgUp = key.pageUp;
+    const pgDown = key.pageDown;
+
+    if (left || pgUp) {
+      // scroll pages left
+      setStartPageIndex(idx => Math.max(0, idx - PAGES_PER_VIEW));
+    } else if (right || pgDown) {
+      // scroll pages right
+      setStartPageIndex(idx => {
+        const maxStart = Math.max(0, pages.length - PAGES_PER_VIEW);
+        return Math.min(idx + PAGES_PER_VIEW, maxStart);
       });
-    } else if (key.right) {
-      // next page
-      setCurrentPageIndex(idx => {
-        const pagesCount = pages.length || 1;
-        const next = (idx + 1) % pagesCount;
-        setScrollOffset(0);
-        return next;
-      });
-    } else if (key.up) {
-      setScrollOffset(s => Math.max(0, s - 1));
-    } else if (key.down) {
-      setScrollOffset(s => Math.min(maxScroll, s + 1));
     }
   });
 
@@ -141,9 +131,12 @@ const App = () => {
       <Box height={1} />
 
       <Box>
-        <Text color="blue">Page: </Text>
-        {currentPageName ? (
-          <Text bold>{`${currentPageIndex + 1}/${pages.length} — ${currentPageName}`}</Text>
+        <Text color="blue">Pages: </Text>
+        {pages.length > 0 ? (
+          <Text>
+            {`Showing ${startPageIndex + 1}-${Math.min(startPageIndex + PAGES_PER_VIEW, pages.length)} of ${pages.length}`}
+            {hasMorePages && <Text color="gray"> (←/→ or PgUp/PgDn to navigate)</Text>}
+          </Text>
         ) : (
           <Text color="gray">No pages yet</Text>
         )}
@@ -151,24 +144,50 @@ const App = () => {
 
       <Box height={1} />
 
-      <Box flexDirection="column">
-        {barEntries.length === 0 ? (
-          <Text color="gray">Waiting for progress updates...</Text>
-        ) : (
-          visibleBars.map(([name, progress]) => (
-            <Box flexDirection="column" key={name} marginBottom={1}>
-              <Text bold>{name}</Text>
-              <ProgressBar progress={progress} />
-            </Box>
-          ))
-        )}
+      {pages.length === 0 ? (
+        <Text color="gray">Waiting for progress updates...</Text>
+      ) : (
+        <Box flexDirection="row" gap={2}>
+          {visiblePages.map((pageName, idx) => {
+            const pageBars = progressBars[pageName] || {};
+            const barEntries = Object.entries(pageBars).slice(0, PAGE_SIZE);
 
-        {barEntries.length > PAGE_SIZE && (
-          <Box>
-            <Text color="gray">Showing {clampedScroll + 1}-{Math.min(clampedScroll + PAGE_SIZE, barEntries.length)} of {barEntries.length}</Text>
-          </Box>
-        )}
-      </Box>
+            return (
+              <Box 
+                key={pageName} 
+                flexDirection="column" 
+                borderStyle="single" 
+                borderColor="cyan"
+                paddingX={1}
+                width="33%"
+              >
+                <Box marginBottom={1}>
+                  <Text bold color="cyan">{pageName}</Text>
+                </Box>
+                
+                {barEntries.length === 0 ? (
+                  <Text color="gray" dimColor>No tasks</Text>
+                ) : (
+                  barEntries.map(([name, progress]) => (
+                    <Box flexDirection="column" key={name} marginBottom={1}>
+                      <Text>{name}</Text>
+                      <ProgressBar progress={progress} />
+                    </Box>
+                  ))
+                )}
+                
+                {Object.keys(pageBars).length > PAGE_SIZE && (
+                  <Box marginTop={1}>
+                    <Text color="gray" dimColor>
+                      +{Object.keys(pageBars).length - PAGE_SIZE} more
+                    </Text>
+                  </Box>
+                )}
+              </Box>
+            );
+          })}
+        </Box>
+      )}
     </Box>
   );
 };

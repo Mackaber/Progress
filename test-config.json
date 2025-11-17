@@ -1,0 +1,71 @@
+{
+  "server": "http://localhost:8080",
+  "testScenarios": [
+    {
+      "description": "Building a web application",
+      "page": "webapp-build",
+      "tasks": [
+        { "name": "Dependencies", "progress": 100 },
+        { "name": "Compilation", "progress": 75 },
+        { "name": "Optimization", "progress": 45 },
+        { "name": "Testing", "progress": 20 },
+        { "name": "Deployment", "progress": 0 }
+      ]
+    },
+    {
+      "description": "Data processing pipeline",
+      "page": "data-pipeline",
+      "tasks": [
+        { "name": "Extract", "progress": 100 },
+        { "name": "Transform", "progress": 68 },
+        { "name": "Validate", "progress": 42 },
+        { "name": "Load", "progress": 15 }
+      ]
+    },
+    {
+      "description": "Machine learning training",
+      "page": "ml-training",
+      "tasks": [
+        { "name": "Data-Preprocessing", "progress": 100 },
+        { "name": "Model-Training", "progress": 55 },
+        { "name": "Hyperparameter-Tuning", "progress": 30 },
+        { "name": "Validation", "progress": 10 },
+        { "name": "Export-Model", "progress": 0 }
+      ]
+    },
+    {
+      "description": "CI/CD Pipeline",
+      "page": "ci-cd",
+      "tasks": [
+        { "name": "Checkout", "progress": 100 },
+        { "name": "Build", "progress": 100 },
+        { "name": "Unit-Tests", "progress": 85 },
+        { "name": "Integration-Tests", "progress": 60 },
+        { "name": "Deploy-Staging", "progress": 25 },
+        { "name": "Deploy-Production", "progress": 0 }
+      ]
+    },
+    {
+      "description": "Video encoding",
+      "page": "video-processing",
+      "tasks": [
+        { "name": "Upload", "progress": 100 },
+        { "name": "Encode-720p", "progress": 90 },
+        { "name": "Encode-1080p", "progress": 65 },
+        { "name": "Encode-4K", "progress": 35 },
+        { "name": "Thumbnail-Generation", "progress": 80 }
+      ]
+    },
+    {
+      "description": "Database migration",
+      "page": "db-migration",
+      "tasks": [
+        { "name": "Backup", "progress": 100 },
+        { "name": "Schema-Update", "progress": 72 },
+        { "name": "Data-Migration", "progress": 48 },
+        { "name": "Index-Rebuild", "progress": 22 },
+        { "name": "Validation", "progress": 5 }
+      ]
+    }
+  ]
+}
